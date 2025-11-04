@@ -1,0 +1,31 @@
+name: Update Commit Stats
+
+on:
+  schedule:
+    - cron: "0 */6 * * *" # Atualiza a cada 6h
+  workflow_dispatch:
+
+jobs:
+  update-stats:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Update stats
+        run: |
+          curl -H "Authorization: token ${{ secrets.GH_TOKEN }}" \
+               https://api.github.com/user/repos?per_page=100 \
+            | jq '.[] | select(.private == true) | .name' > private_repos.txt
+
+          echo "Atualizado em $(date)" > stats.txt
+          echo "Repositórios privados:" >> stats.txt
+          cat private_repos.txt >> stats.txt
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stats.txt
+          git commit -m "Update commit stats"
+          git push
